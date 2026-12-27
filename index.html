@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hand-controlled screens</title>
+<style>
+html{background:#1d2633}html,body{margin:0;height:100%;overflow:hidden;color:#fff;font:15px system-ui,sans-serif}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+.panel{position:absolute;left:0;top:0;width:320px;background:rgba(12,15,21,.85);border-radius:22px;padding:8px}
+.grab{text-align:center;padding:8px;font-weight:600;touch-action:none;cursor:grab}
+.grab::after{content:"";display:block;width:90px;height:6px;border-radius:6px;background:#aab;margin:6px auto 0}
+iframe{border:0;width:100%;display:block;border-radius:12px}
+#yt{aspect-ratio:16/9}
+.row{display:flex;gap:6px;margin-top:6px}.row button{flex:1}
+button,a{font:inherit;color:#fff;background:#2457d6;border:0;border-radius:10px;padding:6px 9px;font-size:13px;text-align:center;text-decoration:none}
+.msg{background:#263241;border-radius:10px;padding:8px;margin:4px 0}
+#chat{max-height:110px;overflow:auto}
+#bar{position:fixed;bottom:0;left:0;right:0;padding:8px;text-align:center;z-index:900}
+#menu{position:fixed;left:12px;right:12px;bottom:110px;max-width:420px;margin:auto;background:#0b0f15;border-radius:16px;padding:12px;z-index:950}
+#menu[hidden]{display:none}
+input{box-sizing:border-box;width:100%;font:16px system-ui;padding:12px;border-radius:10px;border:0}
+#dot{position:fixed;width:22px;height:22px;margin:-11px;border-radius:50%;border:3px solid #ffd84d;pointer-events:none;display:none;z-index:999}
+.grab{position:relative}.x{position:absolute;right:0;top:4px;background:#b3303f}
+#vr{position:fixed;inset:0;background:#000;z-index:960;display:flex;align-items:center;justify-content:space-evenly}
+#vr[hidden]{display:none}
+.eye{position:relative;width:48vw;height:min(92vh,58vw);border-radius:50%;overflow:hidden}
+.eye video{z-index:0;position:absolute}
+.eye iframe{position:absolute;left:9%;top:50%;width:82%;aspect-ratio:16/9;transform:translateY(-50%);pointer-events:none}
+#out{position:absolute;bottom:6px;left:50%;transform:translateX(-50%)}
+#cam.mirror{transform:scaleX(-1)}
+#bar .row{flex-wrap:wrap;justify-content:center}#bar .row>*{flex:0 1 auto}
+#bg{position:fixed;inset:0;z-index:-1;background:#3b4a60}
+#bg.space{background:radial-gradient(1.5px 1.5px at 20px 30px,#fff,transparent) 0 0/130px 130px,radial-gradient(1px 1px at 70px 80px,#cde,transparent) 0 0/90px 90px,radial-gradient(circle at 70% 20%,#3a2466,#05060f 70%)}
+</style></head><body>
+<div class="panel"><div class="grab">YouTube<button class="x" aria-label="Remove YouTube">✕</button></div>
+<iframe id="yt" allow="autoplay" src="https://www.youtube.com/embed/M7lc1UVf-VE?enablejsapi=1&playsinline=1"></iframe>
+<div class="row"><button id="play">Play or pause</button></div>
+<div class="row"><button data-set=".8">Small</button><button data-set="1.3">Big</button><button id="large">Large</button><button data-add="-.1">−</button><button data-add=".1">+</button></div></div>
+<div class="panel"><div class="grab">Spotify<button class="x" aria-label="Remove Spotify">✕</button></div><div id="sp"></div>
+<div class="row"><button id="music">Play or pause</button><button data-add="-.1">−</button><button data-add=".1">+</button></div></div>
+<div class="panel"><div class="grab">WhatsApp<button class="x" aria-label="Remove WhatsApp">✕</button></div><div id="chat"><div class="msg">Demo chat</div></div>
+<div class="row"><button class="reply">Hello</button><button class="reply">On my way</button><button data-add="-.1">−</button><button data-add=".1">+</button></div>
+<div class="row"><a href="https://web.whatsapp.com" target="_blank" rel="noopener" style="flex:1">Open real WhatsApp (tap)</a></div></div>
+<div id="vr" hidden><div class="eye"></div><div class="eye"></div><button id="out">Exit VR</button></div>
+<div id="dot"></div><video id="cam" muted playsinline></video><div id="bg" hidden></div>
+<div id="menu" hidden>
+<input id="link" placeholder="Paste a YouTube or Spotify link">
+<div class="row"><button id="load">Play</button><button id="shut">Close menu</button></div></div>
+<div id="bar"><div id="status">Pinch a screen’s title and move your hand to drag it.</div>
+<div class="row"><button id="back">Back camera</button><button id="front">Front camera</button><button id="bgb">Background: Camera</button><button id="all-">All −</button><button id="all+">All +</button><button id="reset">Reset</button><button id="mb">Menu</button><button id="vrb">VR view</button><a id="chrome" href="https://www.google.com" target="_blank" rel="noopener">Chrome</a></div></div>
+<script>
+const $=id=>document.getElementById(id),panels=[...document.querySelectorAll('.panel')];
+let top_=1,playing=false,spot,pos;
+const draw=(p,i)=>{const o=pos[i];p.style.transform=`translate(${o.x-160}px,${o.y}px) scale(${o.s})`;p.style.transformOrigin='top center'};
+const all=()=>panels.forEach(draw);
+function reset(){panels.forEach(p=>p.hidden=false);const w=innerWidth,h=innerHeight,wide=w>900;
+pos=[0,1,2].map(i=>wide?{x:w*(i*2+1)/6,y:h*.15,s:Math.min(1,w/1000)}:{x:w/2,y:h*[0,.38,.6][i]+8,s:Math.min(.75,w/340)});all()}
+function size(i,s){pos[i].s=Math.max(.4,Math.min(2,s));draw(panels[i],i)}
+reset();addEventListener('resize',reset);
+function move(i,dx,dy){const o=pos[i];o.x=Math.max(0,Math.min(innerWidth,o.x+dx));o.y=Math.max(0,Math.min(innerHeight-60,o.y+dy));draw(panels[i],i)}
+panels.forEach((p,i)=>{
+p.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>size(i,pos[i].s+ +b.dataset.add));
+p.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>size(i,+b.dataset.set));
+const g=p.querySelector('.grab');let last;
+g.onpointerdown=e=>{if(e.target.closest('button'))return;last=e;p.style.zIndex=++top_;g.setPointerCapture(e.pointerId)};
+g.onpointermove=e=>{if(!last)return;move(i,e.clientX-last.clientX,e.clientY-last.clientY);last=e};
+g.onpointerup=g.onpointercancel=()=>last=null});
+const yt=(f,cmd)=>f.contentWindow.postMessage(JSON.stringify({event:'command',func:cmd,args:[]}),'*');
+panels.forEach((p,i)=>p.querySelector('.x').onclick=()=>{p.hidden=true;if(i==0){yt($('yt'),'pauseVideo');playing=false}if(i==1)spot?.pause()});
+$('large').onclick=()=>{const o=pos[0];o.s=Math.min(2.5,innerWidth*.98/320,(innerHeight-150)/300);o.x=innerWidth/2;o.y=8;panels[0].style.zIndex=++top_;draw(panels[0],0)};
+let vrPlay=false;
+const eyes=()=>[...document.querySelectorAll('.eye iframe')];
+const vrToggle=()=>{vrPlay=!vrPlay;eyes().forEach(f=>yt(f,vrPlay?'playVideo':'pauseVideo'))};
+$('vrb').onclick=()=>{yt($('yt'),'pauseVideo');playing=false;vrPlay=false;$('menu').hidden=true;
+document.querySelectorAll('.eye').forEach((e,i)=>{const v=document.createElement('video');v.muted=v.playsInline=v.autoplay=true;v.srcObject=$('cam').srcObject;
+const f=document.createElement('iframe');f.allow='autoplay';f.src=$('yt').src+(i?'&mute=1':'');e.replaceChildren(v,f)});
+$('vr').hidden=false;document.documentElement.requestFullscreen?.().catch(()=>{})};
+$('out').onclick=()=>{$('vr').hidden=true;document.querySelectorAll('.eye').forEach(e=>e.replaceChildren());if(document.fullscreenElement)document.exitFullscreen()};
+$('all-').onclick=()=>pos.forEach((o,i)=>size(i,o.s-.1));
+$('all+').onclick=()=>pos.forEach((o,i)=>size(i,o.s+.1));
+$('reset').onclick=reset;
+$('mb').onclick=()=>$('menu').hidden=!$('menu').hidden;
+$('shut').onclick=()=>$('menu').hidden=true;
+$('load').onclick=()=>{const t=$('link').value;
+const y=t.match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{11})/);
+const s=t.match(/open\.spotify\.com\/(?:intl-[\w-]+\/)?(track|album|playlist|episode|show|artist)\/(\w+)/);
+if(y){$('yt').src='https://www.youtube.com/embed/'+y[1]+'?enablejsapi=1&playsinline=1';playing=false}
+else if(s&&spot)spot.loadUri(`spotify:${s[1]}:${s[2]}`);
+else{$('status').textContent='That link did not work. Paste a full YouTube or Spotify link.';return}
+$('link').value='';$('menu').hidden=true};
+$('play').onclick=()=>{playing=!playing;$('yt').contentWindow.postMessage(JSON.stringify({event:'command',func:playing?'playVideo':'pauseVideo',args:[]}),'*')};
+window.onSpotifyIframeApiReady=api=>api.createController($('sp'),{uri:'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M',height:152},c=>spot=c);
+$('music').onclick=()=>spot&&spot.togglePlay();
+document.querySelectorAll('.reply').forEach(b=>b.onclick=()=>{const m=document.createElement('div');m.className='msg';m.textContent=b.textContent;$('chat').append(m);$('chat').scrollTop=1e6});
+let facing,ready=false,busy=false,mode=0;
+$('bgb').onclick=()=>{mode=(mode+1)%3;$('bg').hidden=!mode;$('bg').className=mode==2?'space':'';$('bgb').textContent='Background: '+['Camera','Plain','Space'][mode]};
+const ua=navigator.userAgent;
+if(/Android/.test(ua))$('chrome').href='intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;end';
+else if(/iPhone|iPad/.test(ua))$('chrome').href='googlechromes://www.google.com';
+async function start(face){
+if(busy)return;busy=true;
+const say=t=>$('status').textContent=t,v=$('cam');
+try{
+v.srcObject?.getTracks().forEach(t=>t.stop());
+v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:face}}});await v.play();
+facing=face;v.classList.toggle('mirror',face=='user');
+if(!ready){
+say('Loading hand tracking…');
+const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+const files=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+const hands=await V.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
+ready=true;say('Pinch a title to drag. Pinch or hold on a button to press.');
+let pinched=false,held=-1,px,py,over=null,since=0;
+(function loop(){
+const now=performance.now(),h=hands.detectForVideo(v,now).landmarks[0],dot=$('dot');
+dot.style.display=h?'block':'none';
+let button=null;
+if(h){
+const tip=h[8],k=Math.max(innerWidth/v.videoWidth,innerHeight/v.videoHeight),
+x=innerWidth/2+(facing=='user'?-1:1)*(tip.x-.5)*v.videoWidth*k,y=innerHeight/2+(tip.y-.5)*v.videoHeight*k;
+dot.style.left=x+'px';dot.style.top=y+'px';
+const hand=Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y),gap=Math.hypot(h[4].x-tip.x,h[4].y-tip.y)/hand;
+const el=document.elementFromPoint(x,y);button=el?.closest('button');
+if(!$('vr').hidden){button=null;dot.style.display='none';if(!pinched&&gap<.3){pinched=true;vrToggle()}else if(gap>.5)pinched=false}
+else if(!pinched&&gap<.3){pinched=true;
+const g=el?.closest('.grab');
+if(g){held=panels.indexOf(g.parentElement);g.parentElement.style.zIndex=++top_;px=x;py=y}
+else button?.click()}
+else if(gap>.5){pinched=false;held=-1}
+if(held>=0){move(held,x-px,y-py);px=x;py=y}
+}else{pinched=false;held=-1}
+if(button!==over){over=button;since=pinched?0:now}
+else if(over&&since&&!pinched&&now-since>1500){over.click();since=0}
+dot.style.background=held>=0?'#ffd84d':over&&since?`conic-gradient(#ffd84d ${(now-since)/15}%,transparent 0)`:'transparent';
+requestAnimationFrame(loop)})();
+}
+}catch(e){say('Camera or hand tracking could not start. Open the https link and allow the camera.')}
+busy=false}
+$('back').onclick=()=>start('environment');$('front').onclick=()=>start('user');
+</script>
+<script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+</body></html>
