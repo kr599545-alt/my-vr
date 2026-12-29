@@ -124,11 +124,18 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
+#vr2{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:space-evenly}
+#vr2[hidden]{display:none}
+#vr2 .eye{position:relative;width:48vw;height:min(84vh,58vw);border-radius:50%;overflow:hidden}
+#vr2 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vr2 iframe{position:absolute;left:9%;top:50%;width:82%;aspect-ratio:16/9;transform:translateY(-50%);border:0;pointer-events:none}
+.vrbar{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:10px;white-space:nowrap}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
+<div id="vr2" hidden><div class="eye"></div><div class="eye"></div><div class="vrbar"><button data-act="vrPlay">Play or pause</button><button data-act="vrOff">Exit VR</button></div></div>
 <canvas id="env"></canvas>
 <canvas id="gl"></canvas>
 <div id="world"></div>
@@ -165,7 +172,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
     <div class="row"><button data-act="clearDraw">Clear drawings</button><button data-act="keepDraw" id="bKeep">Keep drawings: Off</button></div>
     <h3>Play a YouTube link</h3>
     <div class="row"><input id="url" placeholder="Paste a YouTube or Spotify link" inputmode="url" autocomplete="off"><button data-act="load">Play</button></div>
-    <div class="row"><a class="btn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;end">Open Chrome (tap)</a><button data-act="wa">WhatsApp</button><button data-act="spotify">Spotify</button></div>
+    <div class="row"><a class="btn" href="intent://www.google.com/#Intent;scheme=https;package=com.android.chrome;end">Open Chrome (tap)</a><button data-act="wa">WhatsApp</button><button data-act="vrOn">VR view</button><button data-act="spotify">Spotify</button></div>
     <div class="row"><button data-act="close">Close menu</button></div>
   </div>
   <button id="menuBtn" data-act="menu">Menu</button>
@@ -659,6 +666,7 @@ function ringAt(x, y, k = .35){
 function toggleMenu(v){ menu.hidden = v === undefined ? !menu.hidden : !v; }
 let toastT;
 function toast(t){ const el = $('#toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => el.style.opacity = 0, 2200); }
+let vrPlaying = false;
 const acts = {
   menu: () => toggleMenu(), close: () => toggleMenu(false),
   play: () => ytCmd(ytState === 1 ? 'pauseVideo' : 'playVideo'),
@@ -673,6 +681,12 @@ const acts = {
   wReload: () => { const f = q(web, '.wf'); if (f.src) f.src = f.src; },
   wClose: () => { web.element.hidden = true; },
   ytHere: () => front(vid), webHere: () => { if (!webHist.length) openWeb('https://en.m.wikipedia.org/wiki/Main_Page'); front(web); },
+  vrOn: () => { if (!ytId) return toast('Play a YouTube link first'); toggleMenu(false); if (ytState === 1) ytCmd('pauseVideo'); vrPlaying = false;
+    document.querySelectorAll('#vr2 .eye').forEach((e, i) => { const v = document.createElement('video'); v.muted = v.playsInline = v.autoplay = true; v.srcObject = $('#cam').srcObject;
+      const f = document.createElement('iframe'); f.allow = 'autoplay'; f.src = `https://www.youtube.com/embed/${ytId}?enablejsapi=1&playsinline=1${i ? '&mute=1' : ''}`; e.replaceChildren(v, f); });
+    $('#vr2').hidden = false; },
+  vrPlay: () => { vrPlaying = !vrPlaying; document.querySelectorAll('#vr2 iframe').forEach(f => f.contentWindow.postMessage(JSON.stringify({event: 'command', func: vrPlaying ? 'playVideo' : 'pauseVideo', args: []}), '*')); },
+  vrOff: () => { $('#vr2').hidden = true; document.querySelectorAll('#vr2 .eye').forEach(e => e.replaceChildren()); },
   wa: () => front(wa), waClose: () => { wa.element.hidden = true; },
   waSay: e => { const l = q(wa, '.waLog'), d = document.createElement('div'); d.textContent = e.textContent; d.style.cssText = 'background:#005c4b;border-radius:12px;padding:8px 14px;margin:6px 0 6px auto;width:max-content'; l.append(d); l.scrollTop = 1e6; },
   spotify: () => { spInit(); front(sp); toast('First time: press 👆 Touch, then tap Spotify\'s play button with your finger'); },
