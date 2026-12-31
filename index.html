@@ -137,7 +137,10 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 .panel button,.panel .btn,#menuBtn,button:not(.hover):not(.flash){background:var(--btn)}
 button.hover{background:var(--acc)!important;color:#111}
 :root{--acc:#fff!important;--glass:rgba(0,0,0,.9)!important;--ink:#fff!important;--btn:#111!important}
-#start{background:#000!important}
+#start{background:linear-gradient(135deg,#7b2ff7,#f107a3,#ff7a18,#00b09b)!important;background-size:300% 300%!important;animation:hue 12s ease-in-out infinite alternate}
+@keyframes hue{from{background-position:0% 50%}to{background-position:100% 50%}}
+#start h1,#start h1 span{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+#go{border:2px solid #fff!important}
 .panel button,.panel .btn,#menuBtn,button:not(.hover):not(.flash){border-color:#fff}
 #go{background:#fff!important;color:#000!important}
 button.hover,button.flash{background:#fff!important;color:#000!important}
