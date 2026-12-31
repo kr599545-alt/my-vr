@@ -37,7 +37,7 @@ SOFTWARE.
    LAYOUT: full-bleed camera, 3D panels, small HUD chip + menu sheet + tool bars */
 :root{--acc:#ffffff;--glass:rgba(18,20,28,.78);--ink:#f4f7ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#000;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#7b2ff7;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 #cam,#env,#gl,#fx,#hands{position:fixed;inset:0;width:100%;height:100%}
 #cam{object-fit:cover;transition:opacity .5s}
 #env{display:none}
@@ -124,7 +124,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 #start ul{margin:0 0 22px;padding-left:20px;color:#c3cce0}
 #go{width:100%;min-height:58px;font-size:19px;background:var(--acc);color:#001018;border:0}
 #st{margin-top:14px;font-size:15px;color:#9fe9ff;min-height:22px}
-#vr2{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:space-evenly}
+#vr2{position:fixed;inset:0;z-index:40;background:#7b2ff7;display:flex;align-items:center;justify-content:space-evenly}
 #vr2[hidden]{display:none}
 #vr2 .eye{position:relative;width:48vw;height:min(84vh,58vw);border-radius:50%;overflow:hidden}
 #vr2 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -136,7 +136,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
 [data-theme=rose]{--acc:#ffe066;--glass:rgba(120,18,78,.9);--btn:#d6336c}
 .panel button,.panel .btn,#menuBtn,button:not(.hover):not(.flash){background:var(--btn)}
 button.hover{background:var(--acc)!important;color:#111}
-:root{--acc:#fff!important;--glass:rgba(0,0,0,.9)!important;--ink:#fff!important;--btn:#111!important}
+:root{--acc:#fff!important;--glass:rgba(123,47,247,.92)!important;--ink:#fff!important;--btn:#111!important}
 #start{background:linear-gradient(135deg,#7b2ff7,#f107a3,#ff7a18,#00b09b)!important;background-size:300% 300%!important;animation:hue 12s ease-in-out infinite alternate}
 @keyframes hue{from{background-position:0% 50%}to{background-position:100% 50%}}
 #start h1,#start h1 span{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
